@@ -26,6 +26,7 @@ class Database {
                 this.utils = window.firebaseUtils;
                 this.setupRealtimeListeners();
                 this.resetAndSeedFixedData(); // Reset and seed fixed data
+                this.migrateEmployeeNames(); // עדכון שמות עובדים אם נשארו ישנים
                 this.initialized = true;
                 resolve();
             } else {
@@ -34,11 +35,33 @@ class Database {
                     this.utils = window.firebaseUtils;
                     this.setupRealtimeListeners();
                     this.resetAndSeedFixedData(); // Reset and seed fixed data
+                    this.migrateEmployeeNames(); // עדכון שמות עובדים אם נשארו ישנים
                     this.initialized = true;
                     resolve();
                 });
             }
         });
+    }
+
+    // Migration: עדכון שמות עובדים שנשארו עם השמות הישנים ב-Firestore
+    async migrateEmployeeNames() {
+        const { doc, updateDoc } = this.utils;
+        const nameUpdates = {
+            'e2_3': 'שוהם בך',
+            'e3_2': 'נועם בנמוזיג',
+            'e3_3': 'ידעיה סרוסי'
+        };
+
+        // המתנה קצרה לטעינת הנתונים מהמאזין
+        setTimeout(async () => {
+            for (const [empId, correctName] of Object.entries(nameUpdates)) {
+                const employee = this.employees.find(e => e.id === empId);
+                if (employee && employee.name !== correctName) {
+                    console.log(`Migrating employee ${empId}: "${employee.name}" → "${correctName}"`);
+                    await updateDoc(doc(this.db, 'employees', empId), { name: correctName });
+                }
+            }
+        }, 1500);
     }
 
     async resetAndSeedFixedData() {
@@ -73,7 +96,7 @@ class Database {
             { id: 'e3', name: 'שירה עמיאור', role: 'מנהלת מחלקת ביטוחי בריאות', department: 'ביטוחי בריאות', isManager: true, parentId: 'e1' },
             { id: 'e3_1', name: 'מיכל צ\'רנוביל', role: 'עובד', department: 'ביטוחי בריאות', isManager: false, parentId: 'e3' },
             { id: 'e3_2', name: 'נועם בנמוזיג', role: 'עובד', department: 'ביטוחי בריאות', isManager: false, parentId: 'e3' },
-            { id: 'e3_3', name: 'עובד חדש 3', role: 'עובד', department: 'ביטוחי בריאות', isManager: false, parentId: 'e3' },
+            { id: 'e3_3', name: 'ידעיה סרוסי', role: 'עובד', department: 'ביטוחי בריאות', isManager: false, parentId: 'e3' },
 
             // מחלקת ביקורת בריאות
             { id: 'e4', name: 'בנג\'י רוזמן', role: 'מנהל מחלקת ביקורת בריאות', department: 'ביקורת בריאות', isManager: true, parentId: 'e1' },
