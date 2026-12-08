@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>ניהול משימות · חטיבת ביטוחי בריאות וסיעוד</title>
+    <meta name="description" content="מערכת ניהול פרויקטים ומשימות לחטיבת ביטוחי בריאות וסיעוד">
+    <meta name="theme-color" content="#1e63d6">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%231e63d6'/><path d='M9 16.5l4.5 4.5L23 11.5' stroke='white' stroke-width='3.2' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        // ערכת נושא לפני ציור ראשון (מונע הבהוב)
+        (function () {
+            try {
+                var t = localStorage.getItem('tm2:theme');
+                if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+                document.documentElement.dataset.theme = t;
+            } catch (e) { }
+        })();
+    </script>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <!-- מסך טעינה -->
+    <div id="boot" class="boot">
+        <div class="boot-mark"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+        <div class="boot-bar"><span></span></div>
+        <p id="boot-text">מתחבר למסד הנתונים…</p>
+    </div>
+
+    <div class="app" id="app">
+        <!-- סרגל צד -->
+        <aside class="sidebar" id="sidebar">
+            <div class="brand">
+                <div class="brand-mark"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+                <div class="brand-text">
+                    <strong>ניהול משימות</strong>
+                    <span>חטיבת ביטוחי בריאות וסיעוד</span>
+                </div>
+            </div>
+
+            <button class="search-trigger" data-action="palette" title="חיפוש מהיר (Ctrl+K)">
+                <span data-icon="search"></span>
+                <span class="search-trigger-text">חיפוש או פקודה…</span>
+                <kbd>Ctrl K</kbd>
+            </button>
+
+            <nav class="nav" id="nav">
+                <a href="#/dashboard" class="nav-item" data-route="dashboard"><span data-icon="home"></span><span>סקירה</span><kbd>1</kbd></a>
+                <a href="#/projects" class="nav-item" data-route="projects"><span data-icon="folder"></span><span>פרויקטים</span><span class="nav-count" id="nav-count-projects"></span><kbd>2</kbd></a>
+                <a href="#/tasks" class="nav-item" data-route="tasks"><span data-icon="checks"></span><span>משימות</span><span class="nav-count danger" id="nav-count-tasks" title="משימות באיחור"></span><kbd>3</kbd></a>
+                <a href="#/calendar" class="nav-item" data-route="calendar"><span data-icon="calendar"></span><span>לוח שנה</span><kbd>4</kbd></a>
+                <a href="#/team" class="nav-item" data-route="team"><span data-icon="users"></span><span>צוות</span><kbd>5</kbd></a>
+            </nav>
+
+            <div class="me-box" id="me-box"></div>
+
+            <div class="sidebar-footer">
+                <div class="sync" id="sync" title="מצב סנכרון">
+                    <span class="sync-dot"></span><span id="sync-text">מתחבר…</span>
+                </div>
+                <div class="sidebar-tools">
+                    <button class="icon-btn" data-action="shortcuts" title="קיצורי מקלדת (?)"><span data-icon="keyboard"></span></button>
+                    <button class="icon-btn" data-action="theme" title="מצב כהה / בהיר"><span data-icon="moon" class="only-light"></span><span data-icon="sun" class="only-dark"></span></button>
+                </div>
+            </div>
+            <p class="sidebar-org">רשות שוק ההון, ביטוח וחיסכון</p>
+        </aside>
+
+        <!-- תוכן ראשי -->
+        <main class="main">
+            <div class="demo-banner" id="demo-banner" hidden>
+                <span data-icon="info"></span>
+                מצב הדגמה — הנתונים נשמרים בדפדפן זה בלבד ואינם נוגעים במסד הנתונים האמיתי.
+                <a href="./" class="demo-banner-link">מעבר למערכת האמיתית</a>
+            </div>
+            <header class="topbar">
+                <div class="topbar-title">
+                    <h1 id="page-title">סקירה</h1>
+                    <p id="page-subtitle"></p>
+                </div>
+                <div class="topbar-actions">
+                    <button class="icon-btn show-sm" data-action="palette" title="חיפוש"><span data-icon="search"></span></button>
+                    <button class="icon-btn show-sm" data-action="theme" title="מצב כהה / בהיר"><span data-icon="moon" class="only-light"></span><span data-icon="sun" class="only-dark"></span></button>
+                    <button class="btn btn-ghost hide-sm" data-action="export" title="ייצוא לאקסל (CSV)"><span data-icon="download"></span><span>ייצוא</span></button>
+                    <button class="btn btn-ghost hide-sm" data-action="print" title="הדפסה"><span data-icon="printer"></span><span>הדפסה</span></button>
+                    <div class="split">
+                        <button class="btn btn-primary" data-action="new-task"><span data-icon="plus"></span><span>משימה חדשה</span></button>
+                        <button class="btn btn-primary split-toggle" data-action="new-menu" aria-label="אפשרויות נוספות"><span data-icon="chevron-down"></span></button>
+                    </div>
+                </div>
+            </header>
+            <section class="view" id="view" aria-live="polite"></section>
+        </main>
+
+        <!-- ניווט תחתון במובייל -->
+        <nav class="bottom-nav" id="bottom-nav">
+            <a href="#/dashboard" data-route="dashboard"><span data-icon="home"></span><span>סקירה</span></a>
+            <a href="#/projects" data-route="projects"><span data-icon="folder"></span><span>פרויקטים</span></a>
+            <a href="#/tasks" data-route="tasks"><span data-icon="checks"></span><span>משימות</span></a>
+            <a href="#/calendar" data-route="calendar"><span data-icon="calendar"></span><span>לוח</span></a>
+            <a href="#/team" data-route="team"><span data-icon="users"></span><span>צוות</span></a>
+        </nav>
+    </div>
+
+    <!-- שכבות: מודלים, מגירה, פלטת פקודות, הודעות -->
+    <dialog class="modal" id="modal"></dialog>
+    <dialog class="drawer" id="drawer"></dialog>
+    <dialog class="palette" id="palette"></dialog>
+    <dialog class="modal modal-confirm" id="confirm"></dialog>
+    <div class="toasts" id="toasts" aria-live="polite"></div>
+    <div class="menu" id="menu" hidden></div>
+
+    <!-- Firebase (נטען רק כשלא במצב הדגמה) -->
+    <script type="module">
+        const demo = new URLSearchParams(location.search).has('demo');
+        if (!demo) {
+            try {
+                const { initializeApp } = await import("https://www.gstatic.com/firebasejs/10.7.0/firebase-app.js");
+                const fs = await import("https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore.js");
+                const firebaseConfig = {
+                    apiKey: "AIzaSyBGLDedqZH-5LAWMwff3oOj6d-TYA5Mlz8",
+                    authDomain: "lusky-projects.firebaseapp.com",
+                    projectId: "lusky-projects",
+                    storageBucket: "lusky-projects.firebasestorage.app",
+                    messagingSenderId: "157008994494",
+                    appId: "1:157008994494:web:f0aecbc074cccea6d7beef"
+                };
+                const app = initializeApp(firebaseConfig);
+                let db;
+                try {
+                    // מטמון מקומי שעובד גם עם כמה לשוניות פתוחות
+                    db = fs.initializeFirestore(app, {
+                        localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() })
+                    });
+                } catch (e) {
+                    db = fs.getFirestore(app);
+                }
+                window.firebaseDB = db;
+                window.firebaseFS = fs;
+                window.dispatchEvent(new Event('firebase-ready'));
+            } catch (err) {
+                console.error('Firebase load failed', err);
+                window.firebaseError = err;
+                window.dispatchEvent(new Event('firebase-failed'));
+            }
+        }
+    </script>
+    <script src="js/utils.js"></script>
+    <script src="js/store.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/views.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
