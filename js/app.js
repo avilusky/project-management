@@ -7,7 +7,7 @@ const DEFAULT_STATE = {
     dash: { taskRange: '7', projectRange: 'all', scope: 'all' },
     projects: { q: '', status: 'open', manager: 'all', due: 'all' },
     tasks: { q: '', status: 'open', manager: 'all', project: 'all', assignee: 'all', due: 'all', priority: 'all', view: 'table', sort: { col: 'due', dir: 'asc' } },
-    calendar: { month: '', assignee: 'all', manager: 'all', showDone: false, showProjects: true },
+    calendar: { month: '', assignee: 'all', manager: 'all', showDone: true, showProjects: true },
     openGroups: {}   // קבוצות שנפתחו/נסגרו ידנית בעמוד הפרויקטים (ברירת מחדל: סגורות)
 };
 
