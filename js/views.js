@@ -626,13 +626,14 @@ Views.calendar = {
             const items = byDay[ds] || { t: [], p: [] };
             const pr = { high: 1, medium: 2, low: 3 };
             items.t.sort((a, b) => statusRank(a) - statusRank(b) || (pr[a.priority] || 9) - (pr[b.priority] || 9));
+            // משימות קודם, ויעדי פרויקטים אחריהן (כדי שיעדי פרויקטים לא ידחקו משימות ל"ועוד")
             const all = [
-                ...items.p.map(p => `<button class="ev ev-project d-${Store.deptOf(p.managerId)}" data-action="open-project" data-id="${U.esc(p.id)}" title="יעד פרויקט: ${U.esc(p.name)}">${U.icon('flag')}<span>${U.esc(p.name)}</span></button>`),
                 ...items.t.map(t => {
                     const cls = t.status === 'completed' ? 'ev-done' : (ds < today ? 'ev-overdue' : 'ev-' + t.status);
                     const m = Store.deptManagerOfTask(t);
                     return `<button class="ev ${cls} d-${m ? Store.deptOf(m.id) : 0}" data-action="open-task" data-id="${U.esc(t.id)}" title="${U.esc(t.name)}"><i></i><span>${U.esc(t.name)}</span></button>`;
-                })
+                }),
+                ...items.p.map(p => `<button class="ev ev-project d-${Store.deptOf(p.managerId)}" data-action="open-project" data-id="${U.esc(p.id)}" title="יעד פרויקט: ${U.esc(p.name)}">${U.icon('flag')}<span>${U.esc(p.name)}</span></button>`)
             ];
             const max = 3;
             cells += `<div class="day ${inMonth ? '' : 'out'} ${ds === today ? 'today' : ''} ${d.getDay() === 6 ? 'sat' : ''}" data-action="cal-day" data-date="${ds}">
