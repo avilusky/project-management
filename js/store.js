@@ -303,6 +303,11 @@ const Store = {
         });
     },
     deptOfProject(p) { return p ? this.deptOf(p.managerId) : 0; },
+    /** משימה "של מנהל": בפרויקט שהוא מנהל, או שהוא עצמו העובד האחראי עליה */
+    taskOfManager(t, mgrId) {
+        const p = this.projectById(t.projectId);
+        return (p && p.managerId === mgrId) || t.assigneeId === mgrId;
+    },
     /** סטודנטים מוצגים בסוף הצוות */
     isStudent(e) { return /סטודנט/.test((e && e.role) || ''); },
     teamOf(managerId) {

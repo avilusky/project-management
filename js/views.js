@@ -79,11 +79,7 @@ const Filters = {
                 if (f.status === 'open' && t.status === 'completed') return false;
                 if (!['open', 'all'].includes(f.status) && t.status !== f.status) return false;
             }
-            if (f.manager !== 'all') {
-                // משימה "של המנהל": בפרויקט שהוא מנהל, או שהוא עצמו העובד האחראי עליה
-                const p = Store.projectById(t.projectId);
-                if (!(p && p.managerId === f.manager) && t.assigneeId !== f.manager) return false;
-            }
+            if (f.manager !== 'all' && !Store.taskOfManager(t, f.manager)) return false;
             if (f.project !== 'all' && t.projectId !== f.project) return false;
             if (f.assignee !== 'all' && t.assigneeId !== f.assignee) return false;
             if (f.priority && f.priority !== 'all' && t.priority !== f.priority) return false;
@@ -134,6 +130,8 @@ const Filters = {
         return Store.projects.filter(p => {
             if (f.status === 'open' && p.status === 'completed') return false;
             if (!['open', 'all'].includes(f.status) && p.status !== f.status) return false;
+            // "פעילים" = פרויקטים אמיתיים (בלי "ללא פרויקט"), כמו המספר בסקירה
+            if (f.status === 'active' && Store.isPlaceholder(p)) return false;
             if (f.manager !== 'all' && p.managerId !== f.manager) return false;
             if (f.due !== 'all') {
                 const n = U.daysUntil(p.endDate);
@@ -160,18 +158,34 @@ Views.dashboard = {
     title: 'סקירה',
     subtitle: () => U.fmtLongDate(),
     mount(el) { el.innerHTML = '<div class="dash" id="dash"></div>'; },
-    update() {
-        const el = document.getElementById('dash');
-        const s = Store.stats();
+    /** הנתונים של הסקירה לפי ההיקף והטווחים שנבחרו — משמש גם את ההדפסה והייצוא */
+    data() {
         const st = App.state.dash;
+        // ---- היקף: מנהל שנבחר ב"אני" רואה את המחלקה שלו (אפשר לעבור ל"כל החטיבה") ----
+        const myMgr = App.myManagerFilter();
+        const mgr = myMgr !== 'all' && st.scope === 'mine' ? Store.employeeById(myMgr) : null;
+        const inScope = t => !mgr || Store.taskOfManager(t, mgr.id);
+        const scopeTasks = mgr ? Store.tasks.filter(inScope) : Store.tasks;
+        const scopeProjects = mgr ? Store.displayProjects().filter(p => p.managerId === mgr.id) : Store.displayProjects();
+        const s = mgr ? (() => {
+            const r = { activeProjects: scopeProjects.length, inProgress: 0, pending: 0, overdue: 0, dueWeek: 0, done: 0, total: scopeTasks.length };
+            scopeTasks.forEach(t => {
+                if (t.status === 'completed') { r.done++; return; }
+                if (t.status === 'in-progress') r.inProgress++;
+                if (t.status === 'pending') r.pending++;
+                if (Store.isOverdue(t)) r.overdue++;
+                const n = U.daysUntil(t.dueDate);
+                if (n !== null && n >= 0 && n <= 7) r.dueWeek++;
+            });
+            return r;
+        })() : Store.stats();
         const pct = s.total ? Math.round(s.done / s.total * 100) : 0;
+        const mgrPreset = mgr ? { manager: mgr.id } : {};
 
         // ---- משימות שדורשות תשומת לב ----
         const range = st.taskRange;
-        const me = Store.me();
-        const mine = me && st.scope === 'mine';
         let attention = Store.openTasks().filter(t => {
-            if (mine && t.assigneeId !== me.id) return false;
+            if (!inScope(t)) return false;
             if (range === 'all') return true;
             const n = U.daysUntil(t.dueDate);
             return n !== null && n <= +range;
@@ -179,26 +193,31 @@ Views.dashboard = {
         attention = Filters.sortTasks(attention, { col: 'due', dir: 'asc' });
 
         // ---- פרויקטים ----
-        let projects = Store.displayProjects().filter(p => {
+        let projects = scopeProjects.filter(p => {
             if (st.projectRange === 'all') return true;
             const n = U.daysUntil(p.endDate);
             return n !== null && n <= +st.projectRange;
         }).sort((a, b) => (a.endDate || '9999').localeCompare(b.endDate || '9999'));
 
         // ---- עומס ----
-        const people = Store.employees.filter(e => e.parentId)
+        const people = Store.employees.filter(e => mgr ? (e.id === mgr.id || e.parentId === mgr.id) : e.parentId)
             .map(e => ({ e, w: Store.workload(e.id) }))
             .filter(x => x.w.open > 0)
             .sort((a, b) => b.w.open - a.w.open || b.w.overdue - a.w.overdue);
         const maxOpen = Math.max(1, ...people.map(x => x.w.open));
 
+        return { st, myMgr, mgr, inScope, s, pct, mgrPreset, range, attention, projects, people, maxOpen };
+    },
+    update() {
+        const el = document.getElementById('dash');
+        const { st, myMgr, mgr, s, pct, mgrPreset, range, attention, projects, people, maxOpen } = Views.dashboard.data();
         const summary = [];
         if (s.overdue) summary.push(`<b class="t-danger">${s.overdue} ${s.overdue === 1 ? 'משימה באיחור' : 'משימות באיחור'}</b>`);
         if (s.dueWeek) summary.push(`<b>${s.dueWeek}</b> ${s.dueWeek === 1 ? 'משימה לשבוע הקרוב' : 'משימות לשבוע הקרוב'}`);
         const summaryText = summary.length ? 'יש ' + summary.join(' ו־') + '.' : 'אין משימות דחופות. הכל בשליטה.';
 
         const kpi = (icon, cls, value, label, preset, hint = '') => `
-            <button class="kpi kpi-${cls}" data-action="goto-tasks" data-preset='${JSON.stringify(preset)}'>
+            <button class="kpi kpi-${cls}" data-action="goto-tasks" data-preset='${JSON.stringify({ ...preset, ...mgrPreset })}'>
                 <span class="kpi-icon">${U.icon(icon)}</span>
                 <span class="kpi-body"><span class="kpi-value">${value}</span><span class="kpi-label">${label}</span></span>
                 ${hint ? `<span class="kpi-hint">${hint}</span>` : ''}
@@ -210,7 +229,8 @@ Views.dashboard = {
         el.innerHTML = `
             <section class="hero">
                 <div class="hero-text">
-                    <h2>${U.greeting()}</h2>
+                    ${myMgr !== 'all' ? `<div class="hero-scope">${R.chips('dash.scope', mgr ? 'mine' : 'all', [['mine', 'המחלקה שלי'], ['all', 'כל החטיבה']])}</div>` : ''}
+                    <h2>${U.greeting()}${mgr ? ` <span class="hero-sub">${U.esc(mgr.department || mgr.name)}</span>` : ''}</h2>
                     <p>${summaryText}</p>
                 </div>
                 <div class="hero-ring" title="${s.done} מתוך ${s.total} משימות הושלמו">
@@ -220,7 +240,7 @@ Views.dashboard = {
             </section>
 
             <section class="kpis">
-                <button class="kpi kpi-projects" data-action="goto" data-route="projects">
+                <button class="kpi kpi-projects" data-action="goto-projects" data-preset='${JSON.stringify({ status: 'active', ...mgrPreset })}'>
                     <span class="kpi-icon">${U.icon('folder')}</span>
                     <span class="kpi-body"><span class="kpi-value">${s.activeProjects}</span><span class="kpi-label">פרויקטים פעילים</span></span>
                     <span class="kpi-go">${U.icon('arrow-left')}</span>
@@ -234,14 +254,13 @@ Views.dashboard = {
                 <div class="card dash-attention">
                     <header class="card-head">
                         <h3><span class="ch-ic ch-red">${U.icon('clock')}</span>דורש תשומת לב</h3>
-                        ${me ? R.chips('dash.scope', mine ? 'mine' : 'all', [['all', 'כולם'], ['mine', 'שלי']]) : ''}
                         ${R.chips('dash.taskRange', range, [['7', 'שבוע'], ['14', 'שבועיים'], ['30', 'חודש'], ['all', 'הכל']])}
                     </header>
                     <div class="card-body list">
                         ${attention.length ? attention.map(t => Views.dashboard.taskRow(t)).join('') :
                 R.empty('check', 'אין משימות פתוחות בטווח הזה', 'אפשר להרחיב את הטווח או ליצור משימה חדשה')}
                     </div>
-                    ${attention.length > 10 ? `<footer class="card-foot"><button class="link" data-action="goto-tasks" data-preset='${JSON.stringify({ status: 'open', due: range === 'all' ? 'all' : (+range <= 7 ? '7' : '30') })}'>${attention.length} משימות · לעמוד המשימות ${U.icon('arrow-left')}</button></footer>` : ''}
+                    ${attention.length > 10 ? `<footer class="card-foot"><button class="link" data-action="goto-tasks" data-preset='${JSON.stringify({ status: 'open', due: range === 'all' ? 'all' : (+range <= 7 ? '7' : '30'), ...mgrPreset })}'>${attention.length} משימות · לעמוד המשימות ${U.icon('arrow-left')}</button></footer>` : ''}
                 </div>
 
                 <div class="card dash-projects">
@@ -262,7 +281,7 @@ Views.dashboard = {
                             </div>`;
                 }).join('') : R.empty('folder', 'אין פרויקטים פעילים בטווח הזה')}
                     </div>
-                    ${projects.length ? `<footer class="card-foot"><button class="link" data-action="goto" data-route="projects">${projects.length} פרויקטים · לעמוד הפרויקטים ${U.icon('arrow-left')}</button></footer>` : ''}
+                    ${projects.length ? `<footer class="card-foot"><button class="link" data-action="goto-projects" data-preset='${JSON.stringify({ status: 'active', ...mgrPreset })}'>${projects.length} פרויקטים · לעמוד הפרויקטים ${U.icon('arrow-left')}</button></footer>` : ''}
                 </div>
             </section>
 
@@ -318,8 +337,7 @@ Views.projects = {
     },
     update() {
         const f = App.state.projects;
-        const all = Store.projects;
-        const cnt = (s) => all.filter(p => s === 'open' ? p.status !== 'completed' : s === 'all' ? true : p.status === s).length;
+        const cnt = (s) => Filters.projects({ ...f, status: s }).length;
         const isDefault = f.status === 'open' && f.manager === 'all' && f.due === 'all' && !f.q;
         document.getElementById('pj-filters').innerHTML = `
             ${R.chips('projects.status', f.status, [['open', 'פתוחים', cnt('open')], ['active', 'פעילים', cnt('active')], ['paused', 'מושהים', cnt('paused')], ['completed', 'הושלמו', cnt('completed')], ['all', 'הכל', cnt('all')]])}
@@ -348,7 +366,10 @@ Views.projects = {
         const section = (mgr, items) => {
             if (!items.length) return '';
             const open = items.reduce((s, p) => s + Store.projectProgress(p.id).open, 0);
-            const collapsed = App.state.collapsed.includes(mgr ? mgr.id : '_none');
+            // ברירת מחדל: סגורות. בחיפוש או בסינון לפי מנהל — פתוחות, כדי שהתוצאות ייראו
+            const gid = mgr ? mgr.id : '_none';
+            const manual = App.state.openGroups[gid];
+            const collapsed = manual !== undefined ? !manual : !(f.q || f.manager !== 'all');
             return `<section class="group d-${mgr ? Store.deptOf(mgr.id) : 0} ${collapsed ? 'collapsed' : ''}">
                 <header class="group-head" data-action="toggle-group" data-id="${mgr ? U.esc(mgr.id) : '_none'}">
                     <span class="group-caret">${U.icon('chevron-down')}</span>
@@ -554,6 +575,13 @@ Views.tasks = {
 // ---------------------------------------------------------------------
 Views.calendar = {
     title: 'לוח שנה',
+    /** המשימות שמוצגות בלוח לפי הסינון (משמש גם את ההדפסה והייצוא) */
+    tasks(st) {
+        return Store.tasks.filter(t => t.dueDate && !U.isFar(t.dueDate)
+            && (st.showDone || t.status !== 'completed')
+            && (st.assignee === 'all' || t.assigneeId === st.assignee)
+            && (st.manager === 'all' || Store.taskOfManager(t, st.manager)));
+    },
     subtitle: () => 'מועדי יעד של משימות ופרויקטים',
     mount(el) { el.innerHTML = '<div id="cal-toolbar" class="toolbar"></div><div id="cal"></div>'; },
     update() {
@@ -580,10 +608,7 @@ Views.calendar = {
         const startOffset = first.getDay();
         const gridStart = new Date(y, m - 1, 1 - startOffset);
         const today = U.todayStr();
-        const tasks = Store.tasks.filter(t => t.dueDate && !U.isFar(t.dueDate)
-            && (st.showDone || t.status !== 'completed')
-            && (st.assignee === 'all' || t.assigneeId === st.assignee)
-            && (st.manager === 'all' || (Store.managerOfTask(t) || {}).id === st.manager));
+        const tasks = Views.calendar.tasks(st);
         const projects = st.showProjects ? Store.projects.filter(p => p.endDate && p.status !== 'completed' && !Store.isPlaceholder(p)
             && (st.manager === 'all' || p.managerId === st.manager)) : [];
         const byDay = {};

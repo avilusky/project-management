@@ -8,7 +8,7 @@ const DEFAULT_STATE = {
     projects: { q: '', status: 'open', manager: 'all', due: 'all' },
     tasks: { q: '', status: 'open', manager: 'all', project: 'all', assignee: 'all', due: 'all', priority: 'all', view: 'table', sort: { col: 'due', dir: 'asc' } },
     calendar: { month: '', assignee: 'all', manager: 'all', showDone: false, showProjects: true },
-    collapsed: []
+    openGroups: {}   // קבוצות שנפתחו/נסגרו ידנית בעמוד הפרויקטים (ברירת מחדל: סגורות)
 };
 
 const App = {
@@ -77,6 +77,7 @@ const App = {
         const s = JSON.parse(JSON.stringify(DEFAULT_STATE));
         s.calendar.month = U.todayStr().slice(0, 7);
         s.tasks.manager = this.myManagerFilter();
+        s.dash.scope = s.tasks.manager !== 'all' ? 'mine' : 'all';
         this.state = s;
     },
     /** אם נבחר ב"אני" שם של מנהל מחלקה — המשימות מסוננות כברירת מחדל לפי המנהל הזה */
@@ -482,7 +483,7 @@ const App = {
         document.addEventListener('change', e => {
             if (e.target.matches('select[data-filter], input[type=checkbox][data-filter]')) onFilter(e);
             else if (e.target.matches('input[data-select]')) this.toggleSelect(e.target.dataset.select, e.target.checked, e);
-            else if (e.target.id === 'me-select') { Store.setMe(e.target.value); this.state.tasks.manager = this.myManagerFilter(); this.state.tasks.project = 'all'; this.refresh(); UI.toast(e.target.value ? `שלום ${Store.me().name}! עכשיו אפשר לסנן "המשימות שלי"` : 'הבחירה בוטלה', { type: 'success', duration: 3000 }); }
+            else if (e.target.id === 'me-select') { Store.setMe(e.target.value); this.state.tasks.manager = this.myManagerFilter(); this.state.tasks.project = 'all'; this.state.dash.scope = this.state.tasks.manager !== 'all' ? 'mine' : 'all'; this.refresh(); UI.toast(e.target.value ? `שלום ${Store.me().name}! עכשיו אפשר לסנן "המשימות שלי"` : 'הבחירה בוטלה', { type: 'success', duration: 3000 }); }
         });
         const typed = U.debounce(onFilter, 150);
         document.addEventListener('input', e => { if (e.target.matches('input[type=search][data-filter]')) typed(e); });
@@ -529,9 +530,16 @@ const App = {
             case 'goto': UI.closeDrawer(); return this.go(el.dataset.route);
             case 'goto-tasks': e.stopPropagation(); return this.gotoTasks(JSON.parse(el.dataset.preset || '{}'));
             case 'emp-tasks': e.stopPropagation(); return this.gotoTasks({ assignee: id });
+            case 'goto-projects':
+                e.stopPropagation();
+                this.resetState();
+                this.state.projects = { ...this.state.projects, ...JSON.parse(el.dataset.preset || '{}') };
+                this._keepState = true;
+                UI.closeDrawer();
+                return this.go('projects');
             case 'manager-projects':
                 this.resetState();
-                this.state.projects = { ...this.state.projects, manager: id };
+                this.state.projects = { ...this.state.projects, manager: id, status: 'active' };
                 this._keepState = true;
                 return this.go('projects');
             case 'bulk': return this.bulkAction(el.dataset.kind, el);
@@ -561,11 +569,10 @@ const App = {
             }
             case 'toggle-group': {
                 if (e.target.closest('button')) return;
-                const c = this.state.collapsed;
-                const i = c.indexOf(id);
-                if (i === -1) c.push(id); else c.splice(i, 1);
-                this.saveState();
-                return el.closest('.group').classList.toggle('collapsed');
+                const g = el.closest('.group');
+                const nowCollapsed = g.classList.toggle('collapsed');
+                this.state.openGroups[id] = !nowCollapsed;
+                return;
             }
             case 'cal-move': {
                 const [y, m] = this.state.calendar.month.split('-').map(Number);
@@ -653,11 +660,17 @@ const App = {
         if (route === 'tasks') list = Filters.sortTasks(Filters.tasks(f, { ignoreStatus: f.view === 'board' }), f.sort);
         else if (route === 'calendar') {
             const m = this.state.calendar.month;
-            list = Filters.sortTasks(Store.tasks.filter(t => (t.dueDate || '').startsWith(m)), { col: 'due', dir: 'asc' });
+            list = Filters.sortTasks(Views.calendar.tasks(this.state.calendar).filter(t => t.dueDate.startsWith(m)), { col: 'due', dir: 'asc' });
             title = 'משימות לחודש ' + U.parseDate(m + '-01').toLocaleDateString('he-IL', { month: 'long', year: 'numeric' });
         } else {
-            list = Filters.sortTasks(Store.openTasks(), { col: 'due', dir: 'asc' });
-            title = 'משימות פתוחות';
+            if (route === 'dashboard') {
+                const d = Views.dashboard.data();
+                list = d.attention;
+                title = 'דורש תשומת לב' + (d.mgr ? ` — ${d.mgr.department || d.mgr.name}` : '');
+            } else {
+                list = Filters.sortTasks(Store.openTasks(), { col: 'due', dir: 'asc' });
+                title = 'משימות פתוחות';
+            }
         }
         return {
             title,
@@ -692,20 +705,25 @@ const App = {
         let body = '';
         let title;
         if (this.route === 'dashboard') {
-            const s = Store.stats();
-            title = 'סקירה כללית';
-            const tasks = Filters.sortTasks(Store.openTasks().filter(t => { const n = U.daysUntil(t.dueDate); return n !== null && n <= 14; }), { col: 'due', dir: 'asc' });
-            const projects = Store.displayProjects().sort((a, b) => (a.endDate || '').localeCompare(b.endDate || ''));
+            // בדיוק מה שמוצג בסקירה: לפי המחלקה/החטיבה והטווחים שנבחרו
+            const { s, mgr, attention: tasks, projects, people, st } = Views.dashboard.data();
+            const rangeLabel = { '7': 'לשבוע הקרוב', '14': 'לשבועיים הקרובים', '30': 'לחודש הקרוב', 'all': 'כל המשימות הפתוחות' }[st.taskRange] || '';
+            const projLabel = { '30': 'שיסתיימו בחודש הקרוב', '90': 'שיסתיימו ב-3 החודשים הקרובים', 'all': '' }[st.projectRange] || '';
+            title = mgr ? `סקירה — ${mgr.department || mgr.name}` : 'סקירה כללית';
             body = `<div class="stats">
                     <div><b>${s.activeProjects}</b>פרויקטים פעילים</div><div><b>${s.inProgress}</b>בביצוע</div>
                     <div><b>${s.pending}</b>ממתינות</div><div><b>${s.overdue}</b>באיחור</div></div>
-                <h3>משימות לשבועיים הקרובים ובאיחור (${tasks.length})</h3>
+                <h3>דורש תשומת לב — ${rangeLabel}${st.taskRange === 'all' ? '' : ' ובאיחור'} (${tasks.length})</h3>
                 <table><thead><tr><th>משימה</th><th>פרויקט</th><th>עובד</th><th>יעד</th><th>זמן נותר</th></tr></thead><tbody>
                 ${tasks.map(t => `<tr><td>${e(t.name)}</td><td>${e((Store.projectById(t.projectId) || {}).name || '')}</td><td>${e((Store.employeeById(t.assigneeId) || {}).name || '')}</td><td>${U.fmtDate(t.dueDate)}</td><td>${e(U.dueInfo(t.dueDate, t.status).text)}</td></tr>`).join('')}
                 </tbody></table>
-                <h3>פרויקטים פעילים (${projects.length})</h3>
+                <h3>פרויקטים פעילים${projLabel ? ' ' + projLabel : ''} (${projects.length})</h3>
                 <table><thead><tr><th>פרויקט</th><th>מנהל</th><th>יעד</th><th>התקדמות</th></tr></thead><tbody>
                 ${projects.map(p => { const pr = Store.projectProgress(p.id); return `<tr><td>${e(p.name)}</td><td>${e((Store.employeeById(p.managerId) || {}).name || '')}</td><td>${U.fmtDate(p.endDate)}</td><td>${pr.done}/${pr.total} (${pr.pct}%)</td></tr>`; }).join('')}
+                </tbody></table>
+                <h3>עומס עבודה בצוות (${people.length})</h3>
+                <table><thead><tr><th>עובד</th><th>פתוחות</th><th>בביצוע</th><th>באיחור</th></tr></thead><tbody>
+                ${people.map(({ e: emp, w }) => `<tr><td>${e(emp.name)}</td><td>${w.open}</td><td>${w.inProgress}</td><td>${w.overdue}</td></tr>`).join('')}
                 </tbody></table>`;
         } else {
             const d = this.tableData();

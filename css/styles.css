@@ -1233,3 +1233,10 @@ tr:hover .sel span, .sel input:checked + span, .sel input:focus-visible + span, 
 @media (max-width: 1024px) {
     .dash-attention > .card-body { max-height: 560px; overflow-y: auto; scrollbar-width: thin; }
 }
+
+/* סקירה: בחירת היקף (המחלקה שלי / כל החטיבה) */
+.hero-scope { margin-bottom: 8px; }
+.hero-scope .chips { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.2); }
+.hero-scope .chip { color: rgba(255,255,255,.85); }
+.hero-scope .chip.active { background: #fff; color: var(--primary-text); box-shadow: none; }
+.hero-sub { font-size: 14px; font-weight: 500; opacity: .85; margin-inline-start: 10px; padding: 2px 10px; border-radius: 20px; background: rgba(255,255,255,.16); vertical-align: middle; }
