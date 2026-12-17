@@ -781,7 +781,7 @@ const Palette = {
         } else {
             items.push(...this.commands().filter(c => U.matches(c.label, q)));
             const tasks = Store.tasks.filter(t => U.matches(t.name + ' ' + (t.description || ''), q))
-                .sort((a, b) => (a.status === 'completed') - (b.status === 'completed')).slice(0, 8);
+                .sort((a, b) => statusRank(a) - statusRank(b)).slice(0, 8);
             items.push(...tasks.map(t => this.taskItem(t, 'משימות')));
             items.push(...Store.projects.filter(p => U.matches(p.name + ' ' + (p.description || ''), q)).slice(0, 6).map(p => ({
                 kind: 'פרויקטים', label: p.name, icon: 'folder', meta: LABELS.projectStatus[p.status], run: () => Drawers.project(p.id)

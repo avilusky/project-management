@@ -119,7 +119,10 @@ const Filters = {
                 default: return t.dueDate || '9999-99-99';
             }
         };
+        const byStatus = sort.col !== 'status';
         return [...list].sort((a, b) => {
+            // פעילות קודם, ממתינות אחריהן (אלא אם ממיינים לפי סטטוס במפורש)
+            if (byStatus) { const r = statusRank(a) - statusRank(b); if (r) return r; }
             const va = val(a), vb = val(b);
             let c = typeof va === 'string' ? va.localeCompare(vb, 'he') : va - vb;
             if (c === 0) c = (a.dueDate || '9999').localeCompare(b.dueDate || '9999');
@@ -140,7 +143,7 @@ const Filters = {
             }
             if (f.q && !U.matches([p.name, p.description].join(' '), f.q)) return false;
             return true;
-        }).sort((a, b) => (a.endDate || '9999').localeCompare(b.endDate || '9999'));
+        }).sort((a, b) => statusRank(a) - statusRank(b) || (a.endDate || '9999').localeCompare(b.endDate || '9999'));
     }
 };
 
@@ -409,7 +412,7 @@ Views.tasks = {
         // אפשרויות לפילטרים
         const projects = Store.projects
             .filter(p => (f.manager === 'all' || p.managerId === f.manager) && (p.status !== 'completed' || p.id === f.project))
-            .sort((a, b) => a.name.localeCompare(b.name, 'he'));
+            .sort((a, b) => statusRank(a) - statusRank(b) || a.name.localeCompare(b.name, 'he'));
         if (f.project !== 'all' && !projects.some(p => p.id === f.project)) {
             const sel = Store.projectById(f.project); if (sel) projects.unshift(sel);
         }
@@ -591,7 +594,7 @@ Views.calendar = {
             const inMonth = d.getMonth() === m - 1;
             const items = byDay[ds] || { t: [], p: [] };
             const pr = { high: 1, medium: 2, low: 3 };
-            items.t.sort((a, b) => (a.status === 'completed') - (b.status === 'completed') || (pr[a.priority] || 9) - (pr[b.priority] || 9));
+            items.t.sort((a, b) => statusRank(a) - statusRank(b) || (pr[a.priority] || 9) - (pr[b.priority] || 9));
             const all = [
                 ...items.p.map(p => `<button class="ev ev-project" data-action="open-project" data-id="${U.esc(p.id)}" title="יעד פרויקט: ${U.esc(p.name)}">${U.icon('flag')}<span>${U.esc(p.name)}</span></button>`),
                 ...items.t.map(t => {
@@ -835,7 +838,7 @@ const Forms = {
         const groups = Store.managers().map(m => {
             const ps = Store.projects
                 .filter(p => p.managerId === m.id && (p.status !== 'completed' || p.id === selected))
-                .sort((a, b) => Store.isPlaceholder(b) - Store.isPlaceholder(a) || a.name.localeCompare(b.name, 'he'));
+                .sort((a, b) => Store.isPlaceholder(b) - Store.isPlaceholder(a) || statusRank(a) - statusRank(b) || a.name.localeCompare(b.name, 'he'));
             if (!ps.length) return '';
             return `<optgroup label="${U.esc(m.name)}">${ps.map(p => `<option value="${U.esc(p.id)}" ${p.id === selected ? 'selected' : ''}>${U.esc(p.name)}${p.status === 'paused' ? ' (מושהה)' : ''}</option>`).join('')}</optgroup>`;
         }).join('');

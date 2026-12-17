@@ -10,6 +10,9 @@ const LABELS = {
 };
 const TASK_STATUSES = ['pending', 'in-progress', 'completed'];
 const PRIORITIES = ['high', 'medium', 'low'];
+/** סדר תצוגה ברשימות: פעיל/בביצוע ראשון, מושהה/ממתין אחריו, הושלם בסוף */
+const STATUS_RANK = { 'in-progress': 0, 'active': 0, 'pending': 1, 'paused': 1, 'completed': 2 };
+const statusRank = (x) => STATUS_RANK[x && x.status] ?? 1;
 
 const ICONS = {
     home: '<path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2z"/>',
