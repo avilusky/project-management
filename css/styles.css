@@ -572,7 +572,7 @@ kbd {
 .legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); flex-wrap: wrap; align-items: center; }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
-.lg-open { background: var(--primary); opacity: .75; }
+.lg-open { background: color-mix(in srgb, var(--primary) 75%, transparent); }
 .lg-overdue { background: var(--red); }
 .lg-pending { background: var(--slate); }
 .lg-progress { background: var(--blue); }
@@ -1035,7 +1035,6 @@ dialog::backdrop { background: rgba(15, 18, 30, .42); backdrop-filter: blur(2px)
 /* שורת פרויקט בסקירה */
 .proj-row { position: relative; }
 .proj-row::before { content: ''; position: absolute; inset-inline-start: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 3px; background: var(--dc); }
-.wl-fill[class*="d-"] { background: var(--dc); opacity: .85; }
 
 /* ---- כרטיסים ומדדים ---- */
 .card { border-color: var(--border); box-shadow: 0 1px 2px rgba(16,24,40,.05), 0 2px 8px -4px rgba(16,24,40,.06); }

@@ -272,7 +272,7 @@ Views.dashboard = {
                     ${people.length ? people.map(({ e, w }) => `
                         <button class="wl-row" data-action="emp-tasks" data-id="${U.esc(e.id)}" title="${w.open} פתוחות · ${w.overdue} באיחור · ${w.inProgress} בביצוע">
                             <span class="wl-name">${U.avatar(e, 'sm')}<span>${U.esc(e.name)}</span></span>
-                            <span class="wl-bar"><span class="wl-fill d-${Store.deptOf(e.id)}" style="width:${w.open / maxOpen * 100}%"><span class="wl-over" style="width:${w.open ? w.overdue / w.open * 100 : 0}%"></span></span></span>
+                            <span class="wl-bar"><span class="wl-fill" style="width:${w.open / maxOpen * 100}%"><span class="wl-over" style="width:${w.open ? w.overdue / w.open * 100 : 0}%"></span></span></span>
                             <span class="wl-num">${w.open}${w.overdue ? `<small class="t-danger"> · ${w.overdue} באיחור</small>` : ''}</span>
                         </button>`).join('') : R.empty('users', 'אין משימות פתוחות לעובדים')}
                 </div>
