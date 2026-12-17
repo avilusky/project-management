@@ -80,8 +80,9 @@ const Filters = {
                 if (!['open', 'all'].includes(f.status) && t.status !== f.status) return false;
             }
             if (f.manager !== 'all') {
+                // משימה "של המנהל": בפרויקט שהוא מנהל, או שהוא עצמו העובד האחראי עליה
                 const p = Store.projectById(t.projectId);
-                if (!p || p.managerId !== f.manager) return false;
+                if (!(p && p.managerId === f.manager) && t.assigneeId !== f.manager) return false;
             }
             if (f.project !== 'all' && t.projectId !== f.project) return false;
             if (f.assignee !== 'all' && t.assigneeId !== f.assignee) return false;
@@ -415,7 +416,7 @@ Views.tasks = {
 
         // אפשרויות לפילטרים
         const projects = Store.projects
-            .filter(p => (f.manager === 'all' || p.managerId === f.manager) && (p.status !== 'completed' || p.id === f.project))
+            .filter(p => (f.manager === 'all' || p.managerId === f.manager || Store.tasksOf(p.id).some(t => t.assigneeId === f.manager)) && (p.status !== 'completed' || p.id === f.project))
             .sort((a, b) => statusRank(a) - statusRank(b) || a.name.localeCompare(b.name, 'he'));
         if (f.project !== 'all' && !projects.some(p => p.id === f.project)) {
             const sel = Store.projectById(f.project); if (sel) projects.unshift(sel);
