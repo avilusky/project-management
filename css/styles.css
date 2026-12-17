@@ -147,12 +147,12 @@ kbd {
 .boot-actions { display: flex; gap: 8px; margin-top: 6px; }
 
 /* ---------------------------------------------------------------- מבנה */
-.app { display: grid; grid-template-columns: var(--sidebar-w) 1fr; min-height: 100vh; }
-.main { min-width: 0; height: 100vh; overflow-y: auto; scroll-behavior: smooth; }
+.app { display: grid; grid-template-columns: var(--sidebar-w) 1fr; min-height: var(--vh); }
+.main { min-width: 0; height: var(--vh); overflow-y: auto; scroll-behavior: smooth; }
 
 /* ---------------------------------------------------------------- סרגל צד */
 .sidebar {
-    position: sticky; top: 0; height: 100vh;
+    position: sticky; top: 0; height: var(--vh);
     display: flex; flex-direction: column; gap: 6px;
     padding: 18px 14px 14px;
     background: var(--surface);
@@ -706,7 +706,7 @@ dialog::backdrop { background: rgba(15, 18, 30, .42); backdrop-filter: blur(2px)
 .modal-confirm { width: min(420px, calc(100vw - 24px)); }
 @keyframes pop { from { opacity: 0; transform: translateY(10px) scale(.98); } }
 @keyframes fade { from { opacity: 0; } }
-.modal-card { background: var(--surface); border-radius: var(--r-xl); box-shadow: var(--shadow-lg); border: 1px solid var(--border); max-height: calc(100vh - 32px); display: flex; flex-direction: column; }
+.modal-card { background: var(--surface); border-radius: var(--r-xl); box-shadow: var(--shadow-lg); border: 1px solid var(--border); max-height: calc(var(--vh) - 32px); display: flex; flex-direction: column; }
 .modal-card.shake { animation: shake .35s; }
 @keyframes shake { 25% { transform: translateX(6px); } 50% { transform: translateX(-6px); } 75% { transform: translateX(3px); } }
 .modal-head { display: flex; align-items: center; justify-content: space-between; padding: 18px 22px 6px; }
@@ -756,7 +756,7 @@ dialog::backdrop { background: rgba(15, 18, 30, .42); backdrop-filter: blur(2px)
 
 /* מגירה */
 .drawer {
-    margin: 0; margin-inline-start: auto; height: 100vh; max-height: 100vh;
+    margin: 0; margin-inline-start: auto; height: var(--vh); max-height: var(--vh);
     width: min(520px, 100vw);
     inset-inline-start: auto;
 }
@@ -878,7 +878,7 @@ dialog::backdrop { background: rgba(15, 18, 30, .42); backdrop-filter: blur(2px)
 @media (max-width: 860px) {
     .app { grid-template-columns: 1fr; }
     .sidebar { display: none; }
-    .main { height: auto; min-height: 100vh; padding-bottom: 72px; }
+    .main { height: auto; min-height: var(--vh); padding-bottom: 72px; }
     .topbar { padding: 14px 16px 10px; }
     .topbar-title h1 { font-size: 19px; }
     .view { padding: 4px 14px 32px; }
@@ -1240,3 +1240,9 @@ tr:hover .sel span, .sel input:checked + span, .sel input:focus-visible + span, 
 .hero-scope .chip { color: rgba(255,255,255,.85); }
 .hero-scope .chip.active { background: #fff; color: var(--primary-text); box-shadow: none; }
 .hero-sub { font-size: 14px; font-weight: 500; opacity: .85; margin-inline-start: 10px; padding: 2px 10px; border-radius: 20px; background: rgba(255,255,255,.16); vertical-align: middle; }
+
+/* הגדלה אוטומטית במסכים רחבים (מחושב ב-index.html). לא חל בהדפסה */
+/* --vh: גובה המסך ביחידות של הדף המוגדל, כדי שהדף לא יגלוש */
+:root { --vh: calc(100vh / var(--auto-zoom, 1)); }
+@media screen { html { zoom: var(--auto-zoom, 1); } }
+@media print { :root { --vh: 100vh; } }

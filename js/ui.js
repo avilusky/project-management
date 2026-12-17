@@ -121,15 +121,16 @@ const UI = {
         ).join('');
         UI.toTop(menu);
         menu.hidden = false;
+        const z = window.__zoom || 1; // מיקום במסך מוגדל: מחשבים בפיקסלים של המסך ומחלקים בהגדלה
         const r = anchor.getBoundingClientRect();
-        const mw = menu.offsetWidth, mh = menu.offsetHeight;
+        const mw = menu.offsetWidth * z, mh = menu.offsetHeight * z;
         let left = r.left; // RTL: יישור לקצה הימני של העוגן
         left = r.right - mw;
         if (left < 8) left = 8;
         let top = r.bottom + 6;
         if (top + mh > innerHeight - 8) top = r.top - mh - 6;
-        menu.style.left = left + 'px';
-        menu.style.top = Math.max(8, top) + 'px';
+        menu.style.left = left / z + 'px';
+        menu.style.top = Math.max(8, top) / z + 'px';
         const off = (e) => {
             if (e.type === 'keydown' && e.key !== 'Escape') return;
             if (e.type === 'mousedown' && menu.contains(e.target)) return;
