@@ -303,8 +303,10 @@ const Store = {
         });
     },
     deptOfProject(p) { return p ? this.deptOf(p.managerId) : 0; },
+    /** סטודנטים מוצגים בסוף הצוות */
+    isStudent(e) { return /סטודנט/.test((e && e.role) || ''); },
     teamOf(managerId) {
-        return this.memo('team:' + managerId, () => this.employees.filter(e => e.parentId === managerId).sort((a, b) => a.name.localeCompare(b.name, 'he')));
+        return this.memo('team:' + managerId, () => this.employees.filter(e => e.parentId === managerId).sort((a, b) => this.isStudent(a) - this.isStudent(b) || a.name.localeCompare(b.name, 'he')));
     },
     employeesSorted() { return this.memo('empSorted', () => [...this.employees].sort((a, b) => a.name.localeCompare(b.name, 'he'))); },
 
