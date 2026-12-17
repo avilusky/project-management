@@ -100,7 +100,7 @@ const Filters = {
             return true;
         });
     },
-    sortTasks(list, sort) {
+    sortTasks(list, sort, { statusFirst = true } = {}) {
         const pr = { high: 1, medium: 2, low: 3 };
         const st = { 'in-progress': 1, 'pending': 2, 'completed': 3 };
         const dir = sort.dir === 'desc' ? -1 : 1;
@@ -116,7 +116,7 @@ const Filters = {
                 default: return t.dueDate || '9999-99-99';
             }
         };
-        const byStatus = sort.col !== 'status';
+        const byStatus = statusFirst && sort.col !== 'status';
         return [...list].sort((a, b) => {
             // פעילות קודם, ממתינות אחריהן (אלא אם ממיינים לפי סטטוס במפורש)
             if (byStatus) { const r = statusRank(a) - statusRank(b); if (r) return r; }
@@ -190,7 +190,8 @@ Views.dashboard = {
             const n = U.daysUntil(t.dueDate);
             return n !== null && n <= +range;
         });
-        attention = Filters.sortTasks(attention, { col: 'due', dir: 'asc' });
+        // כל החטיבה (בלי שם / אבי עובדיה): לפי תאריך יעד בלבד. מחלקה: בביצוע קודם, אחר כך לפי תאריך
+        attention = Filters.sortTasks(attention, { col: 'due', dir: 'asc' }, { statusFirst: !!mgr });
 
         // ---- פרויקטים ----
         let projects = scopeProjects.filter(p => {

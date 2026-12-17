@@ -710,21 +710,53 @@ const App = {
             const rangeLabel = { '7': 'לשבוע הקרוב', '14': 'לשבועיים הקרובים', '30': 'לחודש הקרוב', 'all': 'כל המשימות הפתוחות' }[st.taskRange] || '';
             const projLabel = { '30': 'שיסתיימו בחודש הקרוב', '90': 'שיסתיימו ב-3 החודשים הקרובים', 'all': '' }[st.projectRange] || '';
             title = mgr ? `סקירה — ${mgr.department || mgr.name}` : 'סקירה כללית';
-            body = `<div class="stats">
+            const taskTable = list => `<table><thead><tr><th>משימה</th><th>פרויקט</th><th>עובד</th><th>סטטוס</th><th>יעד</th><th>זמן נותר</th></tr></thead><tbody>
+                ${list.map(t => `<tr><td>${e(t.name)}</td><td>${e((Store.projectById(t.projectId) || {}).name || '')}</td><td>${e((Store.employeeById(t.assigneeId) || {}).name || '')}</td><td>${e(LABELS.taskStatus[t.status] || '')}</td><td>${U.fmtDate(t.dueDate)}</td><td>${e(U.dueInfo(t.dueDate, t.status).text)}</td></tr>`).join('')}
+                </tbody></table>`;
+            const projTable = list => `<table><thead><tr><th>פרויקט</th><th>יעד</th><th>זמן נותר</th><th>התקדמות</th><th>באיחור</th></tr></thead><tbody>
+                ${list.map(p => { const pr = Store.projectProgress(p.id); return `<tr><td>${e(p.name)}</td><td>${U.fmtDate(p.endDate)}</td><td>${e(U.dueInfo(p.endDate, '').text)}</td><td>${pr.done}/${pr.total} (${pr.pct}%)</td><td>${pr.overdue || ''}</td></tr>`; }).join('')}
+                </tbody></table>`;
+            const peopleTable = list => `<table><thead><tr><th>עובד</th><th>פתוחות</th><th>בביצוע</th><th>באיחור</th></tr></thead><tbody>
+                ${list.map(({ e: emp, w }) => `<tr><td>${e(emp.name)}</td><td>${w.open}</td><td>${w.inProgress}</td><td>${w.overdue}</td></tr>`).join('')}
+                </tbody></table>`;
+            if (!mgr) {
+                // כל החטיבה: מסודר לפי מחלקות — סיכום, ואז פרק לכל מחלקה
+                const depts = Store.managers().map(m => ({ m, label: `${m.department || ''} — ${m.name}` }));
+                const deptOfT = t => (Store.deptManagerOfTask(t) || {}).id || '_other';
+                const sections = [...depts, { m: null, label: 'ללא מחלקה' }].map(({ m, label }) => {
+                    const id = m ? m.id : '_other';
+                    const dt = tasks.filter(t => deptOfT(t) === id);
+                    const dp = projects.filter(p => (m ? p.managerId === m.id : !depts.some(d => d.m.id === p.managerId)));
+                    const dw = people.filter(({ e: emp }) => m ? (emp.id === m.id || emp.parentId === m.id) : false);
+                    if (!m && !dt.length && !dp.length) return '';
+                    const od = dt.filter(t => Store.isOverdue(t)).length;
+                    return `<section class="dept">
+                        <h2>${e(label)}</h2>
+                        <p class="dept-sum">${dt.length === 1 ? 'משימה אחת' : dt.length + ' משימות'} לטיפול${od ? ` · <b>${od} באיחור</b>` : ''} · ${dp.length === 1 ? 'פרויקט אחד' : dp.length + ' פרויקטים'}</p>
+                        ${dt.length ? `<h3>דורש תשומת לב (${dt.length})</h3>${taskTable(dt)}` : ''}
+                        ${dp.length ? `<h3>פרויקטים${projLabel ? ' ' + projLabel : ''} (${dp.length})</h3>${projTable(dp)}` : ''}
+                        ${dw.length ? `<h3>עומס עבודה (${dw.length})</h3>${peopleTable(dw)}` : ''}
+                    </section>`;
+                }).join('');
+                const summaryRows = depts.map(({ m, label }) => {
+                    const dt = tasks.filter(t => deptOfT(t) === m.id);
+                    return `<tr><td>${e(label)}</td><td>${projects.filter(p => p.managerId === m.id).length}</td><td>${dt.length}</td><td>${dt.filter(t => Store.isOverdue(t)).length}</td></tr>`;
+                }).join('');
+                body = `<div class="stats">
+                    <div><b>${s.activeProjects}</b>פרויקטים פעילים</div><div><b>${s.inProgress}</b>בביצוע</div>
+                    <div><b>${s.pending}</b>ממתינות</div><div><b>${s.overdue}</b>באיחור</div></div>
+                <h3>סיכום לפי מחלקות — משימות ${rangeLabel}${st.taskRange === 'all' ? '' : ' ובאיחור'}</h3>
+                <table class="summary"><thead><tr><th>מחלקה</th><th>פרויקטים</th><th>משימות לטיפול</th><th>באיחור</th></tr></thead><tbody>${summaryRows}</tbody></table>
+                ${sections}`;
+            } else body = `<div class="stats">
                     <div><b>${s.activeProjects}</b>פרויקטים פעילים</div><div><b>${s.inProgress}</b>בביצוע</div>
                     <div><b>${s.pending}</b>ממתינות</div><div><b>${s.overdue}</b>באיחור</div></div>
                 <h3>דורש תשומת לב — ${rangeLabel}${st.taskRange === 'all' ? '' : ' ובאיחור'} (${tasks.length})</h3>
-                <table><thead><tr><th>משימה</th><th>פרויקט</th><th>עובד</th><th>יעד</th><th>זמן נותר</th></tr></thead><tbody>
-                ${tasks.map(t => `<tr><td>${e(t.name)}</td><td>${e((Store.projectById(t.projectId) || {}).name || '')}</td><td>${e((Store.employeeById(t.assigneeId) || {}).name || '')}</td><td>${U.fmtDate(t.dueDate)}</td><td>${e(U.dueInfo(t.dueDate, t.status).text)}</td></tr>`).join('')}
-                </tbody></table>
+                ${taskTable(tasks)}
                 <h3>פרויקטים פעילים${projLabel ? ' ' + projLabel : ''} (${projects.length})</h3>
-                <table><thead><tr><th>פרויקט</th><th>מנהל</th><th>יעד</th><th>התקדמות</th></tr></thead><tbody>
-                ${projects.map(p => { const pr = Store.projectProgress(p.id); return `<tr><td>${e(p.name)}</td><td>${e((Store.employeeById(p.managerId) || {}).name || '')}</td><td>${U.fmtDate(p.endDate)}</td><td>${pr.done}/${pr.total} (${pr.pct}%)</td></tr>`; }).join('')}
-                </tbody></table>
+                ${projTable(projects)}
                 <h3>עומס עבודה בצוות (${people.length})</h3>
-                <table><thead><tr><th>עובד</th><th>פתוחות</th><th>בביצוע</th><th>באיחור</th></tr></thead><tbody>
-                ${people.map(({ e: emp, w }) => `<tr><td>${e(emp.name)}</td><td>${w.open}</td><td>${w.inProgress}</td><td>${w.overdue}</td></tr>`).join('')}
-                </tbody></table>`;
+                ${peopleTable(people)}`;
         } else {
             const d = this.tableData();
             title = d.title;
@@ -748,6 +780,9 @@ const App = {
                 th { background: #f0f0f0; } tr { break-inside: avoid; } thead { display: table-header-group; }
                 .stats { display: flex; gap: 10px; margin: 8px 0 4px; } .stats div { border: 1px solid #bbb; padding: 6px 14px; font-size: 12px; text-align: center; }
                 .stats b { display: block; font-size: 20px; } .count { color: #555; font-size: 12px; margin: 0 0 6px; }
+                .dept { break-before: page; } .dept h2 { font-size: 17px; margin: 0 0 2px; border-bottom: 1px solid #111; padding-bottom: 4px; }
+                .dept-sum { font-size: 12px; color: #333; margin: 4px 0 0; } .dept-sum b { color: #b91c1c; }
+                table.summary { width: auto; min-width: 50%; }
             </style></head><body>
             <header><h1>${e(title)}</h1><span class="sub">חטיבת ביטוחי בריאות וסיעוד · הודפס ${e(U.fmtLongDate())}</span></header>
             ${body}

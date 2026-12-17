@@ -308,6 +308,14 @@ const Store = {
         const p = this.projectById(t.projectId);
         return (p && p.managerId === mgrId) || t.assigneeId === mgrId;
     },
+    /** המנהל (המחלקה) שמשימה שייכת לו: לפי מנהל הפרויקט, ואם אין — לפי המחלקה של העובד האחראי */
+    deptManagerOfTask(t) {
+        const mgrs = this.managers();
+        const p = this.projectById(t.projectId);
+        if (p && mgrs.some(m => m.id === p.managerId)) return this.employeeById(p.managerId);
+        const i = this.deptOf(t.assigneeId);
+        return i ? mgrs[i - 1] || null : null;
+    },
     /** סטודנטים מוצגים בסוף הצוות */
     isStudent(e) { return /סטודנט/.test((e && e.role) || ''); },
     teamOf(managerId) {
