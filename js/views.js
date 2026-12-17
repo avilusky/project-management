@@ -204,6 +204,7 @@ Views.dashboard = {
                 <span class="kpi-go">${U.icon('arrow-left')}</span>
             </button>`;
 
+        const projScroll = (el.querySelector('.dash-projects .card-body') || {}).scrollTop || 0;
         el.innerHTML = `
             <section class="hero">
                 <div class="hero-text">
@@ -241,13 +242,13 @@ Views.dashboard = {
                     ${attention.length > 10 ? `<footer class="card-foot"><button class="link" data-action="goto-tasks" data-preset='${JSON.stringify({ status: 'open', due: range === 'all' ? 'all' : (+range <= 7 ? '7' : '30') })}'>הצג את כל ${attention.length} המשימות ${U.icon('arrow-left')}</button></footer>` : ''}
                 </div>
 
-                <div class="card">
+                <div class="card dash-projects">
                     <header class="card-head">
                         <h3><span class="ch-ic ch-green">${U.icon('trend')}</span>התקדמות פרויקטים</h3>
                         ${R.chips('dash.projectRange', st.projectRange, [['30', 'חודש'], ['90', '3 חודשים'], ['all', 'הכל']])}
                     </header>
                     <div class="card-body list">
-                        ${projects.length ? projects.slice(0, 8).map(p => {
+                        ${projects.length ? projects.map(p => {
                     const pr = Store.projectProgress(p.id);
                     const m = Store.employeeById(p.managerId);
                     return `<div class="row-item proj-row d-${Store.deptOfProject(p)}" data-action="open-project" data-id="${U.esc(p.id)}" tabindex="0">
@@ -259,7 +260,7 @@ Views.dashboard = {
                             </div>`;
                 }).join('') : R.empty('folder', 'אין פרויקטים פעילים בטווח הזה')}
                     </div>
-                    ${projects.length > 8 ? `<footer class="card-foot"><button class="link" data-action="goto" data-route="projects">לכל הפרויקטים ${U.icon('arrow-left')}</button></footer>` : ''}
+                    ${projects.length ? `<footer class="card-foot"><button class="link" data-action="goto" data-route="projects">${projects.length} פרויקטים · לעמוד הפרויקטים ${U.icon('arrow-left')}</button></footer>` : ''}
                 </div>
             </section>
 
@@ -278,6 +279,7 @@ Views.dashboard = {
                 </div>
             </section>
         `;
+        if (projScroll) { const b = el.querySelector('.dash-projects .card-body'); if (b) b.scrollTop = projScroll; }
     },
     taskRow(t) {
         const p = Store.projectById(t.projectId);

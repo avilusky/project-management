@@ -566,7 +566,9 @@ kbd {
 .kpi-overdue .kpi-icon { background: var(--red-soft); color: var(--red); }
 .kpi-overdue .kpi-value { color: var(--red); }
 
-.dash-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; align-items: start; }
+.dash-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+.dash-grid > .card { display: flex; flex-direction: column; }
+.dash-grid > .card > .card-body { flex: 1; align-content: start; }
 .row-item.is-high .row-title::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--red); margin-inline-end: 7px; vertical-align: middle; }
 
 .legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); flex-wrap: wrap; align-items: center; }
@@ -1219,3 +1221,9 @@ tr:hover .sel span, .sel input:checked + span, .sel input:focus-visible + span, 
 .dept-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .dept-legend i { width: 9px; height: 9px; border-radius: 50%; background: var(--dc); box-shadow: 0 0 0 2px color-mix(in srgb, var(--dc) 30%, transparent); }
 @media (max-width: 860px) { .dept-legend { display: none; } }
+
+/* סקירה: גובה תיבת הפרויקטים נקבע לפי "דורש תשומת לב", והרשימה גוללת בתוכה */
+@media (min-width: 1025px) {
+    .dash-projects { contain: size; min-height: 420px; }
+    .dash-projects > .card-body { overflow-y: auto; scrollbar-width: thin; min-height: 0; }
+}
