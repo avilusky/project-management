@@ -39,6 +39,7 @@ const App = {
         this.renderSync(Store.sync);
         const refresh = U.debounce(() => this.refresh(), 120);
         Store.on(refresh);
+        this.resetState(); // עכשיו שהנתונים נטענו — כולל סינון לפי "אני"
 
         window.addEventListener('hashchange', () => this.navigate());
         this.navigate();
@@ -67,21 +68,23 @@ const App = {
     // =========================================================
     // מצב (נשמר בדפדפן)
     // =========================================================
+    // הבחירות (סינון, טווחים, תצוגה) מתאפסות בכל מעבר לשונית ובכל כניסה למערכת
     loadState() {
-        let saved = {};
-        try { saved = JSON.parse(localStorage.getItem('tm2:state')) || {}; } catch (e) { }
+        try { localStorage.removeItem('tm2:state'); } catch (e) { }
+        this.resetState();
+    },
+    resetState() {
         const s = JSON.parse(JSON.stringify(DEFAULT_STATE));
-        Object.keys(s).forEach(k => {
-            if (saved[k] !== undefined) s[k] = Array.isArray(s[k]) ? saved[k] : { ...s[k], ...saved[k] };
-        });
-        if (!s.calendar.month) s.calendar.month = U.todayStr().slice(0, 7);
-        // חיפוש חופשי לא נשמר בין כניסות
-        s.tasks.q = ''; s.projects.q = '';
+        s.calendar.month = U.todayStr().slice(0, 7);
+        s.tasks.manager = this.myManagerFilter();
         this.state = s;
     },
-    saveState: U.debounce(function () {
-        try { localStorage.setItem('tm2:state', JSON.stringify(App.state)); } catch (e) { }
-    }, 300),
+    /** אם נבחר ב"אני" שם של מנהל מחלקה — המשימות מסוננות כברירת מחדל לפי המנהל הזה */
+    myManagerFilter() {
+        const id = Store.meId();
+        return id && Store.managers().some(m => m.id === id) ? id : 'all';
+    },
+    saveState() { },
     set(path, value) {
         const [scope, key] = path.split('.');
         if (key === undefined) this.state[scope] = value;
@@ -97,7 +100,11 @@ const App = {
     navigate() {
         this.selection.clear();
         const r = (location.hash.replace(/^#\/?/, '').split('?')[0]) || 'dashboard';
+        const prev = this.route;
         this.route = Views[r] ? r : 'dashboard';
+        // מעבר לשונית מאפס את כל הבחירות, אלא אם הגענו עם סינון מוכן (למשל מכרטיס בסקירה)
+        if (prev !== this.route && !this._keepState) this.resetState();
+        this._keepState = false;
         document.querySelectorAll('[data-route]').forEach(a => {
             const on = a.dataset.route === this.route && a.classList.contains('nav-item') || (a.closest('.bottom-nav') && a.dataset.route === this.route);
             a.classList.toggle('active', !!on);
@@ -116,7 +123,7 @@ const App = {
         document.getElementById('new-main-label').textContent = proj ? 'פרויקט חדש' : 'משימה חדשה';
     },
     go(route) {
-        if (this.route === route && location.hash === '#/' + route) this.mount();
+        if (this.route === route && location.hash === '#/' + route) { this._keepState = false; this.mount(); }
         else location.hash = '#/' + route;
     },
     mount() {
@@ -230,9 +237,10 @@ const App = {
     },
 
     gotoTasks(preset) {
-        const base = { q: '', status: 'open', manager: 'all', project: 'all', assignee: 'all', due: 'all', priority: 'all' };
-        this.state.tasks = { ...this.state.tasks, ...base, ...preset };
-        this.saveState();
+        this.resetState();
+        // קישור עם סינון מוכן (למשל כרטיס "באיחור") מציג את כל החטיבה, כמו המספר בכרטיס
+        this.state.tasks = { ...this.state.tasks, manager: 'all', ...preset };
+        this._keepState = true;
         UI.closeDrawer();
         this.go('tasks');
     },
@@ -474,7 +482,7 @@ const App = {
         document.addEventListener('change', e => {
             if (e.target.matches('select[data-filter], input[type=checkbox][data-filter]')) onFilter(e);
             else if (e.target.matches('input[data-select]')) this.toggleSelect(e.target.dataset.select, e.target.checked, e);
-            else if (e.target.id === 'me-select') { Store.setMe(e.target.value); this.refresh(); UI.toast(e.target.value ? `שלום ${Store.me().name}! עכשיו אפשר לסנן "המשימות שלי"` : 'הבחירה בוטלה', { type: 'success', duration: 3000 }); }
+            else if (e.target.id === 'me-select') { Store.setMe(e.target.value); this.state.tasks.manager = this.myManagerFilter(); this.state.tasks.project = 'all'; this.refresh(); UI.toast(e.target.value ? `שלום ${Store.me().name}! עכשיו אפשר לסנן "המשימות שלי"` : 'הבחירה בוטלה', { type: 'success', duration: 3000 }); }
         });
         const typed = U.debounce(onFilter, 150);
         document.addEventListener('input', e => { if (e.target.matches('input[type=search][data-filter]')) typed(e); });
@@ -522,8 +530,9 @@ const App = {
             case 'goto-tasks': e.stopPropagation(); return this.gotoTasks(JSON.parse(el.dataset.preset || '{}'));
             case 'emp-tasks': e.stopPropagation(); return this.gotoTasks({ assignee: id });
             case 'manager-projects':
-                this.state.projects = { ...this.state.projects, manager: id, status: 'open', due: 'all', q: '' };
-                this.saveState();
+                this.resetState();
+                this.state.projects = { ...this.state.projects, manager: id };
+                this._keepState = true;
                 return this.go('projects');
             case 'bulk': return this.bulkAction(el.dataset.kind, el);
             case 'clear-selection': this.selection.clear(); return this.updateView();
