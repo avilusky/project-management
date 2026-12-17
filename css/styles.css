@@ -1214,3 +1214,9 @@ tr:hover .sel span, .sel input:checked + span, .sel input:focus-visible + span, 
 /* תיבות סימון מוסתרות נשארות בתוך התא שלהן, כדי שלא ייצרו גלילה בכל הדף */
 .main { position: relative; }
 .sel, .check { position: relative; }
+
+/* מקרא צבעי מחלקות בסרגל הצד */
+.dept-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 14px; padding: 8px 10px; border-radius: var(--r); border: 1px solid var(--side-border); font-size: 12px; color: var(--side-text); }
+.dept-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.dept-legend i { width: 9px; height: 9px; border-radius: 50%; background: var(--dc); box-shadow: 0 0 0 2px color-mix(in srgb, var(--dc) 30%, transparent); }
+@media (max-width: 860px) { .dept-legend { display: none; } }
