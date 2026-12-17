@@ -103,8 +103,17 @@ const App = {
             a.classList.toggle('active', !!on);
             if (a.tagName === 'A') a.setAttribute('aria-current', a.dataset.route === this.route ? 'page' : 'false');
         });
+        this.updateNewButton();
         this.mount();
         document.querySelector('.main').scrollTo({ top: 0 });
+    },
+    /** הכפתור הראשי בסרגל העליון: בעמוד הפרויקטים — "פרויקט חדש", בשאר — "משימה חדשה" */
+    updateNewButton() {
+        const btn = document.getElementById('new-main');
+        if (!btn) return;
+        const proj = this.route === 'projects';
+        btn.dataset.action = proj ? 'new-project' : 'new-task';
+        document.getElementById('new-main-label').textContent = proj ? 'פרויקט חדש' : 'משימה חדשה';
     },
     go(route) {
         if (this.route === route && location.hash === '#/' + route) this.mount();
