@@ -618,7 +618,14 @@ Views.calendar = {
 
         const days = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
         let cells = '';
+        // שבוע בלי אף פריט מוצג נמוך; שבוע עם פריטים גדל לפי התוכן
+        const weekEmpty = w => {
+            for (let k = 0; k < 7; k++) { const d = new Date(gridStart); d.setDate(gridStart.getDate() + w * 7 + k); if (byDay[U.dateToStr(d)]) return false; }
+            return true;
+        };
+        let wkEmpty = false;
         for (let i = 0; i < 42; i++) {
+            if (i % 7 === 0) wkEmpty = weekEmpty(i / 7);
             const d = new Date(gridStart); d.setDate(gridStart.getDate() + i);
             const ds = U.dateToStr(d);
             if (i === 35 && d.getMonth() !== m - 1) break; // שורה שישית מיותרת
@@ -635,8 +642,8 @@ Views.calendar = {
                 }),
                 ...items.p.map(p => `<button class="ev ev-project d-${Store.deptOf(p.managerId)}" data-action="open-project" data-id="${U.esc(p.id)}" title="יעד פרויקט: ${U.esc(p.name)}">${U.icon('flag')}<span>${U.esc(p.name)}</span></button>`)
             ];
-            const max = 3;
-            cells += `<div class="day ${inMonth ? '' : 'out'} ${ds === today ? 'today' : ''} ${d.getDay() === 6 ? 'sat' : ''}" data-action="cal-day" data-date="${ds}">
+            const max = Infinity; // מציגים הכל: יום עמוס פשוט גדל
+            cells += `<div class="day ${wkEmpty ? 'wk-empty' : ''} ${inMonth ? '' : 'out'} ${ds === today ? 'today' : ''} ${d.getDay() === 6 ? 'sat' : ''}" data-action="cal-day" data-date="${ds}">
                 <div class="day-head"><span class="day-num">${d.getDate()}</span>${all.length ? '' : `<span class="day-add">${U.icon('plus')}</span>`}</div>
                 <div class="day-events">${all.slice(0, max).join('')}${all.length > max ? `<button class="ev-more" data-action="cal-more" data-date="${ds}">ועוד ${all.length - max}</button>` : ''}</div>
             </div>`;
