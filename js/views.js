@@ -627,10 +627,11 @@ Views.calendar = {
             const pr = { high: 1, medium: 2, low: 3 };
             items.t.sort((a, b) => statusRank(a) - statusRank(b) || (pr[a.priority] || 9) - (pr[b.priority] || 9));
             const all = [
-                ...items.p.map(p => `<button class="ev ev-project" data-action="open-project" data-id="${U.esc(p.id)}" title="יעד פרויקט: ${U.esc(p.name)}">${U.icon('flag')}<span>${U.esc(p.name)}</span></button>`),
+                ...items.p.map(p => `<button class="ev ev-project d-${Store.deptOf(p.managerId)}" data-action="open-project" data-id="${U.esc(p.id)}" title="יעד פרויקט: ${U.esc(p.name)}">${U.icon('flag')}<span>${U.esc(p.name)}</span></button>`),
                 ...items.t.map(t => {
                     const cls = t.status === 'completed' ? 'ev-done' : (ds < today ? 'ev-overdue' : 'ev-' + t.status);
-                    return `<button class="ev ${cls}" data-action="open-task" data-id="${U.esc(t.id)}" title="${U.esc(t.name)}"><i></i><span>${U.esc(t.name)}</span></button>`;
+                    const m = Store.deptManagerOfTask(t);
+                    return `<button class="ev ${cls} d-${m ? Store.deptOf(m.id) : 0}" data-action="open-task" data-id="${U.esc(t.id)}" title="${U.esc(t.name)}"><i></i><span>${U.esc(t.name)}</span></button>`;
                 })
             ];
             const max = 3;
@@ -644,10 +645,23 @@ Views.calendar = {
                 <div class="cal-head">${days.map(d => `<div>${d}</div>`).join('')}</div>
                 <div class="cal-grid">${cells}</div>
             </div>
-            <div class="cal-legend legend">
-                <span><i class="lg-pending"></i>ממתין</span><span><i class="lg-progress"></i>בביצוע</span><span><i class="lg-overdue"></i>באיחור</span><span><i class="lg-done"></i>הושלם</span><span><i class="lg-project"></i>יעד פרויקט</span>
-                <span class="muted">· לחיצה על יום ריק יוצרת משימה עם מועד יעד באותו יום</span>
-            </div>`;
+            <div class="cal-legend">
+                <div class="cl-group">
+                    <span class="cl-title">צבע = מחלקה</span>
+                    <span class="cl-chip d-1">סיעוד</span><span class="cl-chip d-2">בריאות</span><span class="cl-chip d-3">ביקורת</span>
+                </div>
+                <div class="cl-group">
+                    <span class="cl-title">נקודה = סטטוס</span>
+                    <span class="cl-item"><i class="dot" style="background:var(--slate)"></i>ממתין</span>
+                    <span class="cl-item"><i class="dot" style="background:var(--blue)"></i>בביצוע</span>
+                    <span class="cl-item"><i class="dot" style="background:var(--green)"></i><s>הושלם</s></span>
+                    <span class="cl-item cl-overdue"><i class="dot" style="background:var(--red)"></i>באיחור</span>
+                </div>
+                <div class="cl-group">
+                    <span class="cl-item">${U.icon('flag')}יעד סיום של פרויקט</span>
+                </div>
+            </div>
+            <p class="cal-hint">לחיצה על יום ריק יוצרת משימה עם מועד יעד באותו יום</p>`;
     },
     dayDetails(ds) {
         const tasks = Store.tasks.filter(t => t.dueDate === ds);
