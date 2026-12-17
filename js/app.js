@@ -77,6 +77,7 @@ const App = {
         const s = JSON.parse(JSON.stringify(DEFAULT_STATE));
         s.calendar.month = U.todayStr().slice(0, 7);
         s.tasks.manager = this.myManagerFilter();
+        s.calendar.manager = s.tasks.manager;
         s.dash.scope = s.tasks.manager !== 'all' ? 'mine' : 'all';
         this.state = s;
     },
@@ -483,7 +484,7 @@ const App = {
         document.addEventListener('change', e => {
             if (e.target.matches('select[data-filter], input[type=checkbox][data-filter]')) onFilter(e);
             else if (e.target.matches('input[data-select]')) this.toggleSelect(e.target.dataset.select, e.target.checked, e);
-            else if (e.target.id === 'me-select') { Store.setMe(e.target.value); this.state.tasks.manager = this.myManagerFilter(); this.state.tasks.project = 'all'; this.state.dash.scope = this.state.tasks.manager !== 'all' ? 'mine' : 'all'; this.refresh(); UI.toast(e.target.value ? `שלום ${Store.me().name}! עכשיו אפשר לסנן "המשימות שלי"` : 'הבחירה בוטלה', { type: 'success', duration: 3000 }); }
+            else if (e.target.id === 'me-select') { Store.setMe(e.target.value); this.state.tasks.manager = this.myManagerFilter(); this.state.calendar.manager = this.state.tasks.manager; this.state.tasks.project = 'all'; this.state.dash.scope = this.state.tasks.manager !== 'all' ? 'mine' : 'all'; this.refresh(); UI.toast(e.target.value ? `שלום ${Store.me().name}! עכשיו אפשר לסנן "המשימות שלי"` : 'הבחירה בוטלה', { type: 'success', duration: 3000 }); }
         });
         const typed = U.debounce(onFilter, 150);
         document.addEventListener('input', e => { if (e.target.matches('input[type=search][data-filter]')) typed(e); });
