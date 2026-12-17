@@ -1226,4 +1226,10 @@ tr:hover .sel span, .sel input:checked + span, .sel input:focus-visible + span, 
 @media (min-width: 1025px) {
     .dash-projects { contain: size; min-height: 420px; }
     .dash-projects > .card-body { overflow-y: auto; scrollbar-width: thin; min-height: 0; }
+    /* "דורש תשומת לב" גדלה עד גובה מסוים, ומעבר לזה גוללת בתוכה */
+    .dash-attention { max-height: 720px; }
+    .dash-attention > .card-body { overflow-y: auto; scrollbar-width: thin; min-height: 0; }
+}
+@media (max-width: 1024px) {
+    .dash-attention > .card-body { max-height: 560px; overflow-y: auto; scrollbar-width: thin; }
 }

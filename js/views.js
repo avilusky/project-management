@@ -205,6 +205,7 @@ Views.dashboard = {
             </button>`;
 
         const projScroll = (el.querySelector('.dash-projects .card-body') || {}).scrollTop || 0;
+        const attScroll = (el.querySelector('.dash-attention .card-body') || {}).scrollTop || 0;
         el.innerHTML = `
             <section class="hero">
                 <div class="hero-text">
@@ -229,17 +230,17 @@ Views.dashboard = {
             </section>
 
             <section class="dash-grid">
-                <div class="card">
+                <div class="card dash-attention">
                     <header class="card-head">
                         <h3><span class="ch-ic ch-red">${U.icon('clock')}</span>דורש תשומת לב</h3>
                         ${me ? R.chips('dash.scope', mine ? 'mine' : 'all', [['all', 'כולם'], ['mine', 'שלי']]) : ''}
                         ${R.chips('dash.taskRange', range, [['7', 'שבוע'], ['14', 'שבועיים'], ['30', 'חודש'], ['all', 'הכל']])}
                     </header>
                     <div class="card-body list">
-                        ${attention.length ? attention.slice(0, 10).map(t => Views.dashboard.taskRow(t)).join('') :
+                        ${attention.length ? attention.map(t => Views.dashboard.taskRow(t)).join('') :
                 R.empty('check', 'אין משימות פתוחות בטווח הזה', 'אפשר להרחיב את הטווח או ליצור משימה חדשה')}
                     </div>
-                    ${attention.length > 10 ? `<footer class="card-foot"><button class="link" data-action="goto-tasks" data-preset='${JSON.stringify({ status: 'open', due: range === 'all' ? 'all' : (+range <= 7 ? '7' : '30') })}'>הצג את כל ${attention.length} המשימות ${U.icon('arrow-left')}</button></footer>` : ''}
+                    ${attention.length > 10 ? `<footer class="card-foot"><button class="link" data-action="goto-tasks" data-preset='${JSON.stringify({ status: 'open', due: range === 'all' ? 'all' : (+range <= 7 ? '7' : '30') })}'>${attention.length} משימות · לעמוד המשימות ${U.icon('arrow-left')}</button></footer>` : ''}
                 </div>
 
                 <div class="card dash-projects">
@@ -280,6 +281,7 @@ Views.dashboard = {
             </section>
         `;
         if (projScroll) { const b = el.querySelector('.dash-projects .card-body'); if (b) b.scrollTop = projScroll; }
+        if (attScroll) { const b = el.querySelector('.dash-attention .card-body'); if (b) b.scrollTop = attScroll; }
     },
     taskRow(t) {
         const p = Store.projectById(t.projectId);
