@@ -1273,3 +1273,5 @@ tr:hover .sel span, .sel input:checked + span, .sel input:focus-visible + span, 
     .day.wk-empty { min-height: 44px; }
     .ev { padding: 3px; }
 }
+
+

@@ -182,6 +182,8 @@ Views.dashboard = {
         const pct = s.total ? Math.round(s.done / s.total * 100) : 0;
         const mgrPreset = mgr ? { manager: mgr.id } : {};
 
+
+
         // ---- משימות שדורשות תשומת לב ----
         const range = st.taskRange;
         let attention = Store.openTasks().filter(t => {
@@ -233,10 +235,6 @@ Views.dashboard = {
                     ${myMgr !== 'all' ? `<div class="hero-scope">${R.chips('dash.scope', mgr ? 'mine' : 'all', [['mine', 'המחלקה שלי'], ['all', 'כל החטיבה']])}</div>` : ''}
                     <h2>${U.greeting()}${mgr ? ` <span class="hero-sub">${U.esc(mgr.department || mgr.name)}</span>` : ''}</h2>
                     <p>${summaryText}</p>
-                </div>
-                <div class="hero-ring" title="${s.done} מתוך ${s.total} משימות הושלמו">
-                    <svg viewBox="0 0 36 36"><circle class="ring-bg" cx="18" cy="18" r="15.9"/><circle class="ring-fg" cx="18" cy="18" r="15.9" stroke-dasharray="${pct} 100"/></svg>
-                    <div class="hero-ring-text"><strong>${pct}%</strong><span>הושלמו</span></div>
                 </div>
             </section>
 
