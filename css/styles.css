@@ -1275,3 +1275,7 @@ tr:hover .sel span, .sel input:checked + span, .sel input:focus-visible + span, 
 }
 
 
+
+/* בחירת המחלקה שלי / כל החטיבה — בצד השמאלי של הבאנר */
+.hero > .hero-scope { margin: 0; margin-inline-start: auto; flex: none; align-self: center; }
+@media (max-width: 860px) { .hero { flex-wrap: wrap; gap: 10px; } .hero > .hero-text { flex: 1 1 100%; } .hero > .hero-scope { order: -1; margin-inline-start: 0; } }

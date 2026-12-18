@@ -232,10 +232,10 @@ Views.dashboard = {
         el.innerHTML = `
             <section class="hero">
                 <div class="hero-text">
-                    ${myMgr !== 'all' ? `<div class="hero-scope">${R.chips('dash.scope', mgr ? 'mine' : 'all', [['mine', 'המחלקה שלי'], ['all', 'כל החטיבה']])}</div>` : ''}
                     <h2>${U.greeting()}${mgr ? ` <span class="hero-sub">${U.esc(mgr.department || mgr.name)}</span>` : ''}</h2>
                     <p>${summaryText}</p>
                 </div>
+                ${myMgr !== 'all' ? `<div class="hero-scope">${R.chips('dash.scope', mgr ? 'mine' : 'all', [['mine', 'המחלקה שלי'], ['all', 'כל החטיבה']])}</div>` : ''}
             </section>
 
             <section class="kpis">
