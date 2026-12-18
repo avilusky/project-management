@@ -1241,11 +1241,7 @@ tr:hover .sel span, .sel input:checked + span, .sel input:focus-visible + span, 
 .hero-scope .chip.active { background: #fff; color: var(--primary-text); box-shadow: none; }
 .hero-sub { font-size: 14px; font-weight: 500; opacity: .85; margin-inline-start: 10px; padding: 2px 10px; border-radius: 20px; background: rgba(255,255,255,.16); vertical-align: middle; }
 
-/* הגדלה אוטומטית במסכים רחבים (מחושב ב-index.html). לא חל בהדפסה */
-/* --vh: גובה המסך ביחידות של הדף המוגדל, כדי שהדף לא יגלוש */
-:root { --vh: calc(100vh / var(--auto-zoom, 1)); }
-@media screen { html { zoom: var(--auto-zoom, 1); } }
-@media print { :root { --vh: 100vh; } }
+:root { --vh: 100vh; }
 
 /* לוח שנה: צבע רקע ופס צד לפי המחלקה; הנקודה והטקסט האדום ממשיכים לסמן סטטוס/איחור */
 .ev:is(.d-1,.d-2,.d-3,.d-4,.d-5) { background: var(--dc-soft); border-inline-start: 3px solid var(--dc); border-radius: 4px; color: var(--text); }

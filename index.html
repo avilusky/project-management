@@ -18,15 +18,6 @@
                 if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
                 document.documentElement.dataset.theme = t;
             } catch (e) { }
-            // הגדלה אוטומטית במסכים רחבים: עד ~1750px הגודל רגיל (כמו בלפטופ), מעבר לזה הכל גדל בהדרגה (עד 140%)
-            function fit() {
-                var z = Math.min(1.4, Math.max(1, window.innerWidth / 1745));
-                z = Math.round(z * 20) / 20;
-                window.__zoom = z;
-                document.documentElement.style.setProperty('--auto-zoom', z);
-            }
-            fit();
-            window.addEventListener('resize', fit);
         })();
     </script>
     <link rel="stylesheet" href="css/styles.css">
